@@ -1,0 +1,79 @@
+#include <windows.h>
+
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+    switch (uMsg) {
+        case WM_CLOSE:
+        case WM_SYSCOMMAND:
+            if ((wParam & 0xFFF0) == SC_CLOSE) {
+                MessageBox(hwnd, "Non puoi chiudere questa finestra!", "Attenzione", MB_OK);
+                return 0;
+            }
+            break;
+
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            HDC hdc = BeginPaint(hwnd, &ps);
+
+            // Ottieni dimensioni della finestra
+            RECT rect;
+            GetClientRect(hwnd, &rect);
+
+            const char *text = "Ciao";
+
+            // Calcola lunghezza del testo
+            SIZE size;
+            GetTextExtentPoint32(hdc, text, strlen(text), &size);
+
+            // Disegna il testo al centro
+            int x = (rect.right - size.cx) / 2;
+            int y = (rect.bottom - size.cy) / 2;
+            TextOut(hdc, x, y, text, strlen(text));
+
+            EndPaint(hwnd, &ps);
+        }
+        return 0;
+
+        case WM_DESTROY:
+            // Ri-crea la finestra se viene distrutta
+            CreateWindowEx(
+                0,
+                "ImmortalWindowClass",
+                "Finestra Estrema",
+                WS_OVERLAPPEDWINDOW,
+                CW_USEDEFAULT, CW_USEDEFAULT, 500, 300,
+                NULL, NULL, GetModuleHandle(NULL), NULL
+            );
+            return 0;
+    }
+    return DefWindowProc(hwnd, uMsg, wParam, lParam);
+}
+
+int main() {
+    const char CLASS_NAME[] = "ImmortalWindowClass";
+
+    WNDCLASS wc = {0};
+    wc.lpfnWndProc = WindowProc;
+    wc.hInstance = GetModuleHandle(NULL);
+    wc.lpszClassName = CLASS_NAME;
+
+    RegisterClass(&wc);
+
+    HWND hwnd = CreateWindowEx(
+        0,
+        CLASS_NAME,
+        "Finestra Estrema",
+        WS_OVERLAPPEDWINDOW,
+        CW_USEDEFAULT, CW_USEDEFAULT, 500, 300,
+        NULL, NULL, GetModuleHandle(NULL), NULL
+    );
+
+    ShowWindow(hwnd, SW_SHOW);
+
+    MSG msg;
+    while (GetMessage(&msg, NULL, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
+
+    return 0;
+}
